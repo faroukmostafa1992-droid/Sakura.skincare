@@ -10,7 +10,7 @@ const SUPABASE_URL='https://qumtsbxysauhujggdqjk.supabase.co',SUPABASE_KEY='sb_p
 const el=id=>document.getElementById(id);let rows=[];
 function message(m,error=false){const box=el('msg');box.textContent=m;box.className='message'+(error?' err':'');box.classList.remove('hidden')}
 function switchTab(tab){document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id===tab));document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));window.scrollTo({top:0,behavior:'smooth'})}
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{switchTab(b.dataset.tab);if(b.dataset.tab==='orders')loadOrders()});
 function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 let orders=[];\nfunction orderStatus(o){return String(o.status??o.order_status??"").toLowerCase()}\nfunction orderSafeDelete(o){const s=orderStatus(o);return ["new","pending","cancelled","canceled","جديد","ملغي","مُلغى"].includes(s)}\nfunction renderOrders(){
  const box=el("ordersTable");if(!box)return;
