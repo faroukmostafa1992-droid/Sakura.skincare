@@ -60,7 +60,7 @@ const WA='201113051389';
 const SUPABASE_URL='https://qumtsbxysauhujggdqjk.supabase.co';
 const SUPABASE_KEY='sb_publishable_GaWDWm3CXY_p1I45hWohbQ_qIux32ow';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let products=[];let cart=[];let filter='mini';
+let products=[];let cart=[];let filter='mini';let routinesCache=[];
 function money(n){return n.toLocaleString('en-US')+' ج.م'}
 function render(){
   if(filter==='routines'){renderRoutines();return}
@@ -73,25 +73,49 @@ function render(){
   }).join('')||'<div class="info" style="grid-column:1/-1">لا توجد منتجات في هذا القسم حاليًا 🌸</div>';
 }
 
-function renderRoutines(){
-  const routineDefs=[
-    {name:'Sakura Glow Set',desc:'روتين إشراقة متكامل — Arencia + Tirtir + Dr. Althea',items:['Arencia Booster Shot','Tirtir Ceramic Milk','Dr. Althea 345 Relief Cream'],priceLabel:'اختاري الحجم Mini 10ml',badge:'Glow Routine'}
-  ];
-  const grid=document.getElementById('grid');
-  grid.innerHTML=routineDefs.map((r,idx)=>{const matched=r.items.map(n=>products.find(p=>p.name.toLowerCase().includes(n.toLowerCase()))).filter(Boolean);
-    const ready=matched.length===r.items.length && matched.every(p=>p.variants.some(v=>v.label.toLowerCase().includes('10ml')&&v.stock>0));
-    return `<article class="card routine-card"><div class="photo"><div class="fallback">🌸<br><small>Sakura Routine</small></div><span class="tag">${r.badge}</span></div><div class="details"><h3>${r.name}</h3><p>${r.desc}</p><div class="price">${matched.map(p=>{const v=p.variants.find(x=>x.label.toLowerCase().includes('10ml'));return v?money(v.price):''}).filter(Boolean).join(' + ')}</div><p>${r.priceLabel}</p><button class="add" onclick="addRoutine(${idx})" ${ready?'':'disabled style="opacity:.5"'}>${ready?'أضيفي الروتين للسلة':'الروتين غير متاح بالكامل'}</button></div></article>`;
-  }).join('')||'<div class="info">لا توجد روتينات متاحة حاليًا 🌸</div>';
+function escapeRoutineHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+async function renderRoutines(){
+  const grid=document.getElementById('grid');grid.innerHTML='<div class="info">جاري تحميل الروتينات…</div>';
+  let definitions=[],itemsByRoutine={};
+  const {data:dbRoutines,error:dbError}=await sb.from('sakura_routines').select('id,name,description,price,image_url,sort_order').eq('active',true).eq('store_visible',true).order('sort_order');
+  if(!dbError){
+    const routineRows=dbRoutines||[];
+    if(routineRows.length){
+      const ids=routineRows.map(r=>r.id);
+      const itemRes=await sb.from('sakura_routine_items').select('routine_id,product_id,product_name,size_label,quantity').in('routine_id',ids);
+      if(itemRes.error){grid.innerHTML='<div class="info">تعذر تحميل مكونات الروتينات.</div>';console.warn(itemRes.error);return}
+      (itemRes.data||[]).forEach(it=>(itemsByRoutine[it.routine_id]||(itemsByRoutine[it.routine_id]=[])).push(it));
+      definitions=routineRows.map(r=>({id:r.id,name:r.name,desc:r.description||'',price:Number(r.price),image:r.image_url||'',items:(itemsByRoutine[r.id]||[]).map(it=>{const p=products.find(x=>x.variants.some(v=>String(v.id)===String(it.product_id)));const v=p?.variants.find(x=>String(x.id)===String(it.product_id));return {product:p,variant:v,qty:Number(it.quantity||1),product_id:it.product_id,size_label:it.size_label,name_snapshot:it.product_name}})}));
+    }
+  }else{
+    console.warn('Routine tables not installed; showing legacy routine fallback',dbError);
+    const legacyItems=['Arencia Booster Shot','Tirtir Ceramic Milk','Dr. Althea 345 Relief Cream'];
+    const matched=legacyItems.map(n=>products.find(p=>p.name.toLowerCase().includes(n.toLowerCase()))).filter(Boolean);
+    definitions=[{id:'legacy-sakura-glow',name:'Sakura Glow Set',desc:'روتين إشراقة متكامل — Arencia + Tirtir + Dr. Althea',price:null,image:'',items:matched.map(p=>{const v=p.variants.find(x=>x.label.toLowerCase().includes('10ml'));return {product:p,variant:v,qty:1,product_id:v?.id,size_label:v?.label,name_snapshot:p.name}})}];
+  }
+  routinesCache=definitions;
+  if(!definitions.length){grid.innerHTML='<div class="info">لا توجد روتينات متاحة حاليًا 🌸</div>';return}
+  grid.innerHTML=definitions.map(r=>{
+    const valid=r.items.length>0&&r.items.every(x=>x.product&&x.variant);
+    const ready=valid&&r.items.every(x=>x.variant.stock>=x.qty);
+    const original=r.items.reduce((sum,x)=>sum+Number(x.variant?.price||0)*x.qty,0);
+    const shown=r.price===null?original:Number(r.price);
+    const photo=r.image||r.items.find(x=>x.product?.photo)?.product.photo||'';
+    const itemText=r.items.map(x=>escapeRoutineHTML(x.name_snapshot||x.product?.name||'منتج')+' · '+escapeRoutineHTML(x.size_label||x.variant?.label||'')+' × '+x.qty).join('<br>');
+    return '<article class="card routine-card"><div class="photo">'+(photo?'<img src="'+escapeRoutineHTML(photo)+'" alt="'+escapeRoutineHTML(r.name)+'">':'<div class="fallback">🌸<br><small>Sakura Routine</small></div>')+'<span class="tag">Routine</span></div><div class="details"><h3>'+escapeRoutineHTML(r.name)+'</h3><p>'+escapeRoutineHTML(r.desc)+'</p><p>'+itemText+'</p><div class="price">'+money(shown)+(r.price!==null&&shown<original?' · خصم من '+money(original):'')+'</div><button class="add" data-routine-add="'+escapeRoutineHTML(r.id)+'" '+(ready?'':'disabled style="opacity:.5"')+'>'+(ready?'أضيفي الروتين للسلة':'الروتين غير متاح بالكامل')+'</button></div></article>';
+  }).join('');
+  grid.querySelectorAll('[data-routine-add]').forEach(b=>b.onclick=()=>addRoutine(b.dataset.routineAdd));
 }
-function addRoutine(idx){
-  const defs=[{items:['Arencia Booster Shot','Tirtir Ceramic Milk','Dr. Althea 345 Relief Cream']}];
-  const bundle=defs[idx];if(!bundle)return;
-  let additions=[];
-  for(const name of bundle.items){const p=products.find(x=>x.name.toLowerCase().includes(name.toLowerCase()));const v=p?.variants.find(x=>x.label.toLowerCase().includes('10ml'));if(!p||!v||v.stock<1){alert('أحد منتجات الروتين غير متوفر حاليًا');return}const inCart=cart.find(x=>x.key===v.id);if(inCart&&inCart.qty>=v.stock){alert('المخزون غير كافٍ لأحد منتجات الروتين');return}additions.push({key:v.id,id:v.id,name:p.name,label:v.label,price:v.price,qty:1,stock:v.stock});}
-  for(const item of additions){const existing=cart.find(x=>x.key===item.key);if(existing)existing.qty++;else cart.push(item)}
+function addRoutine(id){
+  const routine=routinesCache.find(x=>String(x.id)===String(id));if(!routine)return;
+  const lines=routine.items||[];
+  if(!lines.length||lines.some(x=>!x.product||!x.variant||x.variant.stock<x.qty)){alert('أحد منتجات الروتين غير متوفر بالكمية المطلوبة');return}
+  const original=lines.reduce((s,x)=>s+Number(x.variant.price||0)*x.qty,0),target=routine.price===null?original:Number(routine.price);
+  let remaining=target,additions=[];
+  for(let i=0;i<lines.length;i++){const x=lines[i];const lineTotal=i===lines.length-1?remaining:(original?target*(Number(x.variant.price||0)*x.qty)/original:target/lines.length);remaining-=lineTotal;const unitPrice=x.qty?lineTotal/x.qty:0;const key=String(x.variant.id)+'::routine::'+String(routine.id);const current=cart.find(c=>c.key===key);if(current&&current.qty+x.qty>x.variant.stock){alert('الكمية المطلوبة تتجاوز المخزون');return}additions.push({key,product_id:x.variant.id,id:x.variant.id,name:x.product.name,label:x.variant.label,price:unitPrice,qty:x.qty,stock:x.variant.stock})}
+  for(const item of additions){const existing=cart.find(x=>x.key===item.key);if(existing)existing.qty+=item.qty;else cart.push(item)}
   updateCount();openCart();
 }
-
 async function loadProducts(){
   document.getElementById('grid').innerHTML='<div class="info" style="grid-column:1/-1">جاري تحميل المنتجات…</div>';
   const {data,error}=await sb.from('products').select('id,name,base_name,size_label,price,stock,image_url,description,active,store_visible,sort_order').eq('active',true).eq('store_visible',true).order('sort_order');
@@ -105,7 +129,7 @@ async function loadProducts(){
 document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.cat;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
 function priceUpdate(id){let p=products.find(x=>x.id===id),v=p.variants[+document.getElementById('v-'+id).value];document.getElementById('price-'+id).textContent=money(v.price)}
 document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{filter=b.dataset.cat;document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',x===b));render()});
-function add(id){let p=products.find(x=>x.id===id);if(!p)return;let select=document.getElementById('v-'+id),variants=p.variants.filter(v=>filter==='mini'?v.label.toLowerCase().includes('10ml'):v.label.toLowerCase().includes('full size'));let v=variants[+select.value];if(!v||v.stock<=0){alert('الكمية غير متاحة حاليًا');return}let key=v.id,found=cart.find(x=>x.key===key);if(found){if(found.qty>=v.stock){alert('لا توجد كمية إضافية متاحة');return}found.qty++}else cart.push({key,id:v.id,name:p.name,label:v.label,price:v.price,qty:1,stock:v.stock});updateCount();openCart()}
+function add(id){let p=products.find(x=>x.id===id);if(!p)return;let select=document.getElementById('v-'+id),variants=p.variants.filter(v=>filter==='mini'?v.label.toLowerCase().includes('10ml'):v.label.toLowerCase().includes('full size'));let v=variants[+select.value];if(!v||v.stock<=0){alert('الكمية غير متاحة حاليًا');return}let key=v.id,found=cart.find(x=>x.key===key);if(found){if(found.qty>=v.stock){alert('لا توجد كمية إضافية متاحة');return}found.qty++}else cart.push({key,product_id:v.id,id:v.id,name:p.name,label:v.label,price:v.price,qty:1,stock:v.stock});updateCount();openCart()}
 function updateCount(){document.getElementById('count').textContent=cart.reduce((a,x)=>a+x.qty,0)}
 function openCart(){document.getElementById('overlay').classList.add('show');drawCart()}function closeCart(){document.getElementById('overlay').classList.remove('show')}
 function drawCart(){let box=document.getElementById('cartlist');if(!cart.length){box.innerHTML='<div class="empty">السلة لسه فاضية 🌸</div>';document.getElementById('total').textContent='';return}box.innerHTML=cart.map((x,i)=>`<div class="cartrow"><div>${x.name}<small>${x.label} · ${money(x.price)}</small></div><div class="qty"><button onclick="changeQty(${i},-1)">−</button>${x.qty}<button onclick="changeQty(${i},1)">+</button></div></div>`).join('');document.getElementById('total').textContent='الإجمالي: '+money(cart.reduce((s,x)=>s+x.price*x.qty,0))}
@@ -118,7 +142,7 @@ async function checkout(){
   const address=document.getElementById('customer-address').value.trim();
   if(customer_name.length<2||phone.length<8||!governorate||address.length<5){alert('من فضلك أكمل الاسم ورقم الهاتف والمحافظة والعنوان.');return}
   const client_reference=crypto.randomUUID();
-  const items=cart.map(x=>({product_id:x.key,quantity:x.qty}));
+  const items=cart.map(x=>({product_id:x.product_id||x.key,quantity:x.qty}));
   const btn=document.querySelector('.checkout');btn.disabled=true;btn.textContent='جاري حفظ الطلب…';
   try{
     const {data,error}=await sb.functions.invoke('create-order',{body:{customer_name,phone,governorate,address,client_reference,items}});
