@@ -15,3 +15,51 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check-inline-js.mjs
+  sql-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create isolated fixture
+        run: psql -v ON_ERROR_STOP=1 -f scripts/sakura-migration-test-setup.sql
+      - name: Apply migration twice (idempotency)
+        run: |
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261201_sakura_routines_shipping_rls.sql
+          psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261201_sakura_routines_shipping_rls.sql
+      - name: Test admin routine save RPC
+        run: psql -v ON_ERROR_STOP=1 -f scripts/sakura-migration-test-save.sql
+      - name: Test mismatched size is rejected
+        run: |
+          if psql -v ON_ERROR_STOP=1 -c "SET ROLE authenticated; SELECT public.save_sakura_routine(NULL,'Invalid','',100,NULL,true,0,'[{\"product_id\":\"11111111-1111-4111-8111-111111111111\",\"size_label\":\"Full Size\",\"quantity\":1}]'::jsonb);"; then
+            echo 'Expected invalid size to fail'; exit 1
+          else
+            echo 'Invalid variant size was rejected as expected'
+          fi
+      - name: Test public writes are denied
+        run: |
+          if psql -v ON_ERROR_STOP=1 -c "SET ROLE anon; INSERT INTO public.sakura_routines(name,price) VALUES('Public write test',0);"; then
+            echo 'Unexpected anon write success'; exit 1
+          else
+            echo 'Anon insert denied as expected'
+          fi
+      - name: Test public read of visible routines
+        run: psql -v ON_ERROR_STOP=1 -c "SET ROLE anon; SELECT count(*) FROM public.sakura_routines;"
