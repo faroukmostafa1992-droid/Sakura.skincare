@@ -3,10 +3,10 @@ const sqlPath='supabase/security/order-workflow-schema-audit.sql';
 const docPath='supabase/security/ORDER_WORKFLOW_AUDIT.md';
 const sql=await readFile(sqlPath,'utf8');
 const doc=await readFile(docPath,'utf8');
-const stripped=sql.replace(/--[^\\n]*/g,'').trim();
+const stripped=sql.split('\n').filter(line=>!line.trimStart().startsWith('--')).join('\n').trim();
 const statements=stripped.split(';').map(x=>x.trim()).filter(Boolean);
 const checks=[
- ['audit script is read-only SELECT metadata queries',statements.length>=7&&statements.every(x=>/^select\\b/i.test(x))],
+ ['audit script is read-only SELECT metadata queries',statements.length>=7&&statements.every(x=>x.toLowerCase().startsWith('select '))],
  ['columns metadata inspected',sql.includes('information_schema.columns')],
  ['RLS flags inspected',sql.includes('relrowsecurity')&&sql.includes('relforcerowsecurity')],
  ['policy expressions inspected',sql.includes('pg_policies')&&sql.includes('with_check')],
