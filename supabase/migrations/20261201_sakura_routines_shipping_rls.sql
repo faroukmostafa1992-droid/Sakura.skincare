@@ -24,6 +24,7 @@ create table if not exists public.sakura_routine_items (
   created_at timestamptz not null default now()
 );
 create index if not exists sakura_routine_items_routine_idx on public.sakura_routine_items(routine_id);
+create unique index if not exists sakura_routine_items_variant_unique on public.sakura_routine_items(routine_id,product_id);
 create table if not exists public.sakura_shipping_settings (
   setting_key text primary key,
   setting_value jsonb not null,
