@@ -133,7 +133,7 @@ begin
     v_product_id := v_item->>'product_id';
     v_size := v_item->>'size_label';
     v_quantity := (v_item->>'quantity')::numeric;
-    if v_product_id is null or v_size not in ('10ml','Full Size') or v_quantity is null or v_quantity <= 0 then
+    if v_product_id is null or v_size not in ('10ml','Full Size') or v_quantity is null or v_quantity <= 0 or v_quantity <> trunc(v_quantity) then
       raise exception 'Invalid routine item';
     end if;
     select name, size_label into v_product_name, v_size
