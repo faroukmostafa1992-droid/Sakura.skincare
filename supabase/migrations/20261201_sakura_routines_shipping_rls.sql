@@ -116,6 +116,7 @@ declare
   v_item jsonb;
   v_product_name text;
   v_size text;
+  v_requested_size text;
   v_product_id text;
   v_quantity numeric;
 begin
@@ -132,14 +133,14 @@ begin
   -- Validate all items before changing routine rows.
   for v_item in select value from jsonb_array_elements(p_items) loop
     v_product_id := v_item->>'product_id';
-    v_size := v_item->>'size_label';
+    v_requested_size := v_item->>'size_label';
     v_quantity := (v_item->>'quantity')::numeric;
-    if v_product_id is null or v_size not in ('10ml','Full Size') or v_quantity is null or v_quantity <= 0 or v_quantity <> trunc(v_quantity) then
+    if v_product_id is null or v_requested_size not in ('10ml','Full Size') or v_quantity is null or v_quantity <= 0 or v_quantity <> trunc(v_quantity) then
       raise exception 'Invalid routine item';
     end if;
     select name, size_label into v_product_name, v_size
       from public.products where id::text = v_product_id;
-    if not found or v_size not in ('10ml','Full Size') then
+    if not found or v_size not in ('10ml','Full Size') or v_size <> v_requested_size then
       raise exception 'Product variant not found or unsupported size';
     end if;
   end loop;
