@@ -4,14 +4,14 @@
 const SUPABASE_URL='https://qumtsbxysauhujggdqjk.supabase.co',SUPABASE_KEY='sb_publishable_GaWDWm3CXY_p1I45hWohbQ_qIux32ow',client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const el=id=>document.getElementById(id);let rows=[];
 function message(m,error=false){const box=el('msg');box.textContent=m;box.className='message'+(error?' err':'');box.classList.remove('hidden')}
-async function guard(){return true}
+async function guard(){const {data,error}=await client.auth.getSession();if(error||!data.session){location.replace('admin-access.html');return false}return true}
 async function load(){el('list').textContent='تحميل...';const {data,error}=await client.from('products').select('id,name,base_name,size_label,price,stock,image_url,description,active,store_visible,sort_order').order('sort_order');if(error){el('list').textContent='خطأ: '+error.message;message('تعذر قراءة المنتجات: '+error.message,true);return}rows=data||[];render()}
 function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function render(){el('list').innerHTML=rows.length?'<table><thead><tr><th>المنتج</th><th>الحجم</th><th>السعر</th><th>المخزون</th><th>ظاهر</th><th>تعديل</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+escapeHTML(r.name)+'</td><td>'+escapeHTML(r.size_label||'')+'</td><td>'+Number(r.price||0)+' ج</td><td>'+Number(r.stock||0)+'</td><td>'+((r.active&&r.store_visible)?'نعم':'لا')+'</td><td><button class="btn secondary" data-edit="'+escapeHTML(r.id)+'">تعديل</button></td></tr>').join('')+'</tbody></table>':'لا توجد منتجات'}
 el('list').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(b)editRow(b.dataset.edit)});
 function editRow(id){const r=rows.find(x=>String(x.id)===String(id));if(!r)return;el('pid').value=r.id;el('name').value=r.name||'';el('base').value=r.base_name||'';el('size').value=r.size_label||'10ml';el('price').value=r.price||0;el('stock').value=r.stock||0;el('image').value=r.image_url||'';el('desc').value=r.description||'';el('sort').value=r.sort_order||0;el('active').value=String(r.active!==false);el('visible').value=String(r.store_visible!==false);el('formtitle').textContent='تعديل: '+r.name;window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}
 function clearForm(){el('productform').reset();el('pid').value='';el('sort').value='0';el('formtitle').textContent='إضافة حجم/منتج'}
-el('clear').onclick=clearForm;el('reload').onclick=load;
+el('clear').onclick=clearForm;el('reload').onclick=load;el('logout').onclick=async()=>{await client.auth.signOut();location.href='admin-access.html'};
 el('productform').onsubmit=async e=>{e.preventDefault();const payload={name:el('name').value.trim(),base_name:el('base').value.trim()||el('name').value.trim(),size_label:el('size').value,price:Number(el('price').value),stock:Number(el('stock').value),image_url:el('image').value.trim()||null,description:el('desc').value.trim()||null,sort_order:Number(el('sort').value||0),active:el('active').value==='true',store_visible:el('visible').value==='true'};const id=el('pid').value;const result=id?await client.from('products').update(payload).eq('id',id):await client.from('products').insert(payload);if(result.error){message('فشل الحفظ: '+result.error.message,true);return}message(id?'تم تحديث المنتج':'تم إضافة المنتج');clearForm();await load()};
-load();
+guard().then(ok=>{if(ok)load()});
 </script></body></html>
