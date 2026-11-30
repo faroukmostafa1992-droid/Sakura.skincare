@@ -17,6 +17,7 @@ jobs:
       - run: node scripts/check-inline-js.mjs
       - run: node scripts/check-shipping-settings.mjs
       - run: node scripts/check-delivered-reports.mjs
+      - run: node scripts/check-order-workflow-audit.mjs
       - run: npm install
       - run: npm run build
   sql-migration:
