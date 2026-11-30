@@ -84,7 +84,7 @@ async function renderRoutines(){
       const ids=routineRows.map(r=>r.id);
       const itemRes=await sb.from('sakura_routine_items').select('routine_id,product_id,product_name,size_label,quantity').in('routine_id',ids);
       if(itemRes.error){grid.innerHTML='<div class="info">تعذر تحميل مكونات الروتينات.</div>';console.warn(itemRes.error);return}
-      (itemRes.data||[]).forEach(it=>(itemsByRoutine[it.routine_id]||(itemsByRoutine[it.routine_id]=[])).push(it));
+      (itemRes.data||[]).forEach(it=>{(itemsByRoutine[it.routine_id]||(itemsByRoutine[it.routine_id]=[])).push(it)});
       definitions=routineRows.map(r=>({id:r.id,name:r.name,desc:r.description||'',price:Number(r.price),image:r.image_url||'',items:(itemsByRoutine[r.id]||[]).map(it=>{const p=products.find(x=>x.variants.some(v=>String(v.id)===String(it.product_id)));const v=p?.variants.find(x=>String(x.id)===String(it.product_id));return {product:p,variant:v,qty:Number(it.quantity||1),product_id:it.product_id,size_label:it.size_label,name_snapshot:it.product_name}})}));
     }
   }else{
@@ -97,20 +97,20 @@ async function renderRoutines(){
   if(!definitions.length){grid.innerHTML='<div class="info">لا توجد روتينات متاحة حاليًا 🌸</div>';return}
   grid.innerHTML=definitions.map(r=>{
     const valid=r.items.length>0&&r.items.every(x=>x.product&&x.variant);
-    const ready=valid&&r.items.every(x=>x.variant.stock>=x.qty);
+    const ready=valid&&r.items.every(x=>x.variant.stock>=x.qty);const checkoutPriceCompatible=r.price===null||Math.abs(Number(r.price)-r.items.reduce((s,x)=>s+Number(x.variant?.price||0)*x.qty,0))<0.01;
     const original=r.items.reduce((sum,x)=>sum+Number(x.variant?.price||0)*x.qty,0);
     const shown=r.price===null?original:Number(r.price);
     const photo=r.image||r.items.find(x=>x.product?.photo)?.product.photo||'';
     const itemText=r.items.map(x=>escapeRoutineHTML(x.name_snapshot||x.product?.name||'منتج')+' · '+escapeRoutineHTML(x.size_label||x.variant?.label||'')+' × '+x.qty).join('<br>');
-    return '<article class="card routine-card"><div class="photo">'+(photo?'<img src="'+escapeRoutineHTML(photo)+'" alt="'+escapeRoutineHTML(r.name)+'">':'<div class="fallback">🌸<br><small>Sakura Routine</small></div>')+'<span class="tag">Routine</span></div><div class="details"><h3>'+escapeRoutineHTML(r.name)+'</h3><p>'+escapeRoutineHTML(r.desc)+'</p><p>'+itemText+'</p><div class="price">'+money(shown)+(r.price!==null&&shown<original?' · خصم من '+money(original):'')+'</div><button class="add" data-routine-add="'+escapeRoutineHTML(r.id)+'" '+(ready?'':'disabled style="opacity:.5"')+'>'+(ready?'أضيفي الروتين للسلة':'الروتين غير متاح بالكامل')+'</button></div></article>';
+    return '<article class="card routine-card"><div class="photo">'+(photo?'<img src="'+escapeRoutineHTML(photo)+'" alt="'+escapeRoutineHTML(r.name)+'">':'<div class="fallback">🌸<br><small>Sakura Routine</small></div>')+'<span class="tag">Routine</span></div><div class="details"><h3>'+escapeRoutineHTML(r.name)+'</h3><p>'+escapeRoutineHTML(r.desc)+'</p><p>'+itemText+'</p><div class="price">'+money(shown)+(r.price!==null&&shown<original?' · الخصم غير متاح في Checkout حاليًا':'')+'</div><button class="add" data-routine-add="'+escapeRoutineHTML(r.id)+'" '+(ready&&checkoutPriceCompatible?'':'disabled style="opacity:.5"')+'>'+(ready&&!checkoutPriceCompatible?'الخصم غير متاح عند تسجيل الطلب':ready?'أضيفي الروتين للسلة':'الروتين غير متاح بالكامل')+'</button></div></article>';
   }).join('');
   grid.querySelectorAll('[data-routine-add]').forEach(b=>b.onclick=()=>addRoutine(b.dataset.routineAdd));
 }
 function addRoutine(id){
   const routine=routinesCache.find(x=>String(x.id)===String(id));if(!routine)return;
   const lines=routine.items||[];
-  if(!lines.length||lines.some(x=>!x.product||!x.variant||x.variant.stock<x.qty)){alert('أحد منتجات الروتين غير متوفر بالكمية المطلوبة');return}
-  const original=lines.reduce((s,x)=>s+Number(x.variant.price||0)*x.qty,0),target=routine.price===null?original:Number(routine.price);
+  if(!lines.length||lines.some(x=>!x.product||!x.variant||x.variant.stock<x.qty)){alert('أحد منتجات الروتين غير متوفر بالكمية المطلوبة');return}const bundleOriginal=lines.reduce((s,x)=>s+Number(x.variant.price||0)*x.qty,0);if(routine.price!==null&&Math.abs(Number(routine.price)-bundleOriginal)>=0.01){alert('سعر الروتين المخفّض محفوظ، لكن Checkout الحالي لا يدعم خصم الروتين في الطلب. لن نضيفه بسعر غير مطابق.');return}
+  const original=bundleOriginal,target=original;
   let remaining=target,additions=[];
   for(let i=0;i<lines.length;i++){const x=lines[i];const lineTotal=i===lines.length-1?remaining:(original?target*(Number(x.variant.price||0)*x.qty)/original:target/lines.length);remaining-=lineTotal;const unitPrice=x.qty?lineTotal/x.qty:0;const key=String(x.variant.id)+'::routine::'+String(routine.id);const current=cart.find(c=>c.key===key);if(current&&current.qty+x.qty>x.variant.stock){alert('الكمية المطلوبة تتجاوز المخزون');return}additions.push({key,product_id:x.variant.id,id:x.variant.id,name:x.product.name,label:x.variant.label,price:unitPrice,qty:x.qty,stock:x.variant.stock})}
   for(const item of additions){const existing=cart.find(x=>x.key===item.key);if(existing)existing.qty+=item.qty;else cart.push(item)}
