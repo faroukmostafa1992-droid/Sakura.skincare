@@ -3,6 +3,7 @@ const admin = await readFile('admin.html','utf8');
 const migration = await readFile('supabase/migrations/20261201_sakura_routines_shipping_rls.sql','utf8');
 const checks = [
  ['shipping editor exists',admin.includes('shippingRatesEditor')],
+ ['settings tab loads shipping settings',admin.includes("b.dataset.tab==='settings'" )],
  ['save and reload controls',admin.includes('saveShippingBtn')&&admin.includes('reloadShippingBtn')],
  ['settings table read/write adapter',admin.includes('sakura_shipping_settings')&&admin.includes('upsert(records,{onConflict:"setting_key"})')],
  ['all eight rate zones and prices',[
