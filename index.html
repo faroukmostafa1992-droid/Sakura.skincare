@@ -21,6 +21,22 @@ body{background:#fff9fc;color:#654b5c}
 .details{padding:13px 13px 15px}.details h3{color:#795b70;font-size:15px;line-height:1.5;min-height:42px}.details p{color:#a28b9d;font-size:12px;min-height:34px}.price{font-size:17px;color:#cc78a0;margin:9px 0 12px}.select{background:#fffafd;border-color:#f1dfeb;color:#87657d;border-radius:13px;padding:10px}.add{background:linear-gradient(135deg,#dc91b5,#cc78a0);border-radius:14px;box-shadow:0 5px 13px #d985ad30;padding:12px;color:#fff}.add:disabled{box-shadow:none}.info{background:#fff;border-color:#f2e3ed;color:#a17f98;border-radius:20px}.footer{color:#b18ca5}
 @media(min-width:700px){.photo{height:230px}.grid{gap:18px}}
 @media(max-width:380px){.grid{gap:9px}.photo{height:150px;padding:8px}.details{padding:10px}.details h3{font-size:14px}}
+
+/* Sakura storefront refinements — light pink production-ready preview */
+.top{padding:12px clamp(14px,4vw,34px)}
+.hero{min-height:300px;padding:clamp(24px,5vw,52px);position:relative;isolation:isolate}
+.hero:after{content:"✿";position:absolute;left:6%;bottom:7%;font-size:clamp(42px,7vw,84px);color:#efc7dc;opacity:.75;pointer-events:none}
+.hero h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.4px}
+.hero p{font-size:clamp(14px,1.5vw,16px);max-width:420px}
+.cta{transition:transform .18s ease,filter .18s ease}.cta:hover{transform:translateY(-2px);filter:saturate(1.08)}
+.sectionhead{margin-top:26px}.sectionhead h2{font-size:clamp(22px,3vw,29px)}
+.card{display:flex;flex-direction:column}.details{display:flex;flex-direction:column;flex:1}.details h3{min-height:unset}.details p{min-height:unset;flex:1}
+.photo img{transition:transform .25s ease}.card:hover .photo img{transform:scale(1.035)}
+.add{background:linear-gradient(135deg,#e6a8c5,#d47fa7);color:#fff;cursor:pointer}.add:active{transform:scale(.985)}
+.select:focus,input:focus{outline:2px solid #e8b9d2;outline-offset:1px}
+.drawer{box-shadow:0 -10px 35px #c99bb61f}.checkout{background:#d986ae;box-shadow:0 5px 16px #d986ae30}
+@media(min-width:700px){.hero{padding:46px 54px}.photo{height:245px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
