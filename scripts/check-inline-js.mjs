@@ -30,6 +30,14 @@ if (!storefront.includes('sakura_routines')) { failures++; console.error('✗ ro
 if (!storefront.includes('product_id:x.product_id||x.key')) { failures++; console.error('✗ checkout product id mapping missing'); }
 const admin = fs.readFileSync('admin.html', 'utf8');
 if (!admin.includes('save_sakura_routine')) { failures++; console.error('✗ routine save RPC missing'); }
+if (!admin.includes('loadRoutinesAdmin') || !admin.includes('routineForm')) { failures++; console.error('✗ routine CRUD controls missing'); }
 if (!admin.includes('10ml') || !admin.includes('Full Size')) { failures++; console.error('✗ mini/full size options missing'); }
+const migration = fs.readFileSync('supabase/migrations/20261201_sakura_routines_shipping_rls.sql', 'utf8');
+for (const table of ['sakura_routines','sakura_routine_items','sakura_shipping_settings','sakura_inventory_movements','sakura_expenses']) {
+  if (!migration.includes('alter table public.' + table + ' enable row level security')) { failures++; console.error('✗ RLS not explicitly enabled for ' + table); }
+}
+if (!migration.includes("farouk.mostafa1992@gmail.com")) { failures++; console.error('✗ Admin email policy missing'); }
+if (/grant\s+(?:insert|update|delete)[^;]*\bto\s+anon/i.test(migration)) { failures++; console.error('✗ Public anon write grant found'); }
+if (!migration.includes('revoke insert, update, delete') || !migration.includes('save_sakura_routine')) { failures++; console.error('✗ Routine RPC/public-write safety checks missing'); }
 if (failures) process.exit(1);
-console.log('Sakura static checks passed.');
+console.log('Sakura static/security checks passed.');
