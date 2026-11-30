@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "vite build",
+    "check:order-schema-audit": "node scripts/check-order-workflow-audit.mjs"
   },
   "devDependencies": {
     "vite": "^6.0.0"
