@@ -149,8 +149,8 @@ begin
     values(trim(p_name),nullif(trim(p_description),''),p_price,nullif(trim(p_image_url),''),true,coalesce(p_visible,true),coalesce(p_sort_order,0))
     returning id into v_id;
   else
-    update public.sakura_routines set name=trim(p_name),description=nullif(trim(p_description,'')),
-      price=p_price,image_url=nullif(trim(p_image_url,'')),store_visible=coalesce(p_visible,true),
+    update public.sakura_routines set name=trim(p_name),description=nullif(trim(p_description),''),
+      price=p_price,image_url=nullif(trim(p_image_url),''),store_visible=coalesce(p_visible,true),
       sort_order=coalesce(p_sort_order,0),updated_at=now()
     where id=p_routine_id returning id into v_id;
     if v_id is null then raise exception 'Routine not found'; end if;
