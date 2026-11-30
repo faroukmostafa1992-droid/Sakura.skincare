@@ -63,7 +63,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let products=[];let cart=[];let filter='mini';
 function money(n){return n.toLocaleString('en-US')+' ج.م'}
 function render(){
-  if(filter==='routines'){document.getElementById('grid').innerHTML='<div class="info" style="grid-column:1/-1">روتينات العناية سيتم عرضها هنا بمجرد إضافتها من قاعدة البيانات 🌸</div>';return}
+  if(filter==='routines'){renderRoutines();return}
   const list=products.filter(p=>filter==='mini'?p.variants.some(v=>v.label.toLowerCase().includes('10ml')):p.variants.some(v=>v.label.toLowerCase().includes('full size')));
   document.getElementById('grid').innerHTML=list.map(p=>{
     const variants=p.variants.filter(v=>filter==='mini'?v.label.toLowerCase().includes('10ml'):v.label.toLowerCase().includes('full size'));
@@ -72,6 +72,26 @@ function render(){
     return `<article class="card"><div class="photo">${p.photo? `<img src="${p.photo}" alt="${p.name}">`:`<div class="fallback">Sakura<br><small>${p.name}</small></div>`}<span class="tag">${available?'متاح':'غير متوفر'}</span></div><div class="details"><h3>${p.name}</h3><p>${p.desc||'منتج عناية كوري مختار بعناية'}</p><select class="select" id="v-${p.id}" onchange="priceUpdate('${p.id}')">${variants.map((v,i)=>`<option value="${i}">${v.label} — ${money(v.price)} ${v.stock>0?'':'(غير متوفر)'}</option>`).join('')}</select><div class="price" id="price-${p.id}">${money(first.price)}</div><button class="add" onclick="add('${p.id}')" ${first.stock<=0?'disabled style="opacity:.55"':''}>${first.stock>0?'أضيفي للسلة':'غير متوفر حاليًا'}</button></div></article>`;
   }).join('')||'<div class="info" style="grid-column:1/-1">لا توجد منتجات في هذا القسم حاليًا 🌸</div>';
 }
+
+function renderRoutines(){
+  const routineDefs=[
+    {name:'Sakura Glow Set',desc:'روتين إشراقة متكامل — Arencia + Tirtir + Dr. Althea',items:['Arencia Booster Shot','Tirtir Ceramic Milk','Dr. Althea 345 Relief Cream'],priceLabel:'اختاري الحجم Mini 10ml',badge:'Glow Routine'}
+  ];
+  const grid=document.getElementById('grid');
+  grid.innerHTML=routineDefs.map((r,idx)=>{const matched=r.items.map(n=>products.find(p=>p.name.toLowerCase().includes(n.toLowerCase()))).filter(Boolean);
+    const ready=matched.length===r.items.length && matched.every(p=>p.variants.some(v=>v.label.toLowerCase().includes('10ml')&&v.stock>0));
+    return `<article class="card routine-card"><div class="photo"><div class="fallback">🌸<br><small>Sakura Routine</small></div><span class="tag">${r.badge}</span></div><div class="details"><h3>${r.name}</h3><p>${r.desc}</p><div class="price">${matched.map(p=>{const v=p.variants.find(x=>x.label.toLowerCase().includes('10ml'));return v?money(v.price):''}).filter(Boolean).join(' + ')}</div><p>${r.priceLabel}</p><button class="add" onclick="addRoutine(${idx})" ${ready?'':'disabled style="opacity:.5"'}>${ready?'أضيفي الروتين للسلة':'الروتين غير متاح بالكامل'}</button></div></article>`;
+  }).join('')||'<div class="info">لا توجد روتينات متاحة حاليًا 🌸</div>';
+}
+function addRoutine(idx){
+  const defs=[{items:['Arencia Booster Shot','Tirtir Ceramic Milk','Dr. Althea 345 Relief Cream']}];
+  const bundle=defs[idx];if(!bundle)return;
+  let additions=[];
+  for(const name of bundle.items){const p=products.find(x=>x.name.toLowerCase().includes(name.toLowerCase()));const v=p?.variants.find(x=>x.label.toLowerCase().includes('10ml'));if(!p||!v||v.stock<1){alert('أحد منتجات الروتين غير متوفر حاليًا');return}const inCart=cart.find(x=>x.key===v.id);if(inCart&&inCart.qty>=v.stock){alert('المخزون غير كافٍ لأحد منتجات الروتين');return}additions.push({key:v.id,id:v.id,name:p.name,label:v.label,price:v.price,qty:1,stock:v.stock});}
+  for(const item of additions){const existing=cart.find(x=>x.key===item.key);if(existing)existing.qty++;else cart.push(item)}
+  updateCount();openCart();
+}
+
 async function loadProducts(){
   document.getElementById('grid').innerHTML='<div class="info" style="grid-column:1/-1">جاري تحميل المنتجات…</div>';
   const {data,error}=await sb.from('products').select('id,name,base_name,size_label,price,stock,image_url,description,active,store_visible,sort_order').eq('active',true).eq('store_visible',true).order('sort_order');
