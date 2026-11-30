@@ -37,10 +37,10 @@ body{background:#fff9fc;color:#654b5c}
 .drawer{box-shadow:0 -10px 35px #c99bb61f}.checkout{background:#d986ae;box-shadow:0 5px 16px #d986ae30}
 @media(min-width:700px){.hero{padding:46px 54px}.photo{height:245px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
-</style>
+.header-actions{display:flex;align-items:center;gap:8px}.settingsbtn{width:42px;height:42px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--rose);font-size:19px;box-shadow:0 2px 10px #eacfe022}.settingsbtn:focus-visible{outline:3px solid #f1b8d2;outline-offset:2px}</style>
 </head>
 <body>
-<header class="top"><div class="brand">Sakura<small>COSMETICS</small></div><button class="cartbtn" onclick="openCart()">🛍️ السلة <span id="count">0</span></button></header>
+<header class="top"><div class="brand">Sakura<small>COSMETICS</small></div><div class="header-actions"><a class="settingsbtn" href="admin-access.html" aria-label="لوحة الإدارة" title="لوحة الإدارة">⚙️</a><button class="cartbtn" onclick="openCart()">🛍️ السلة <span id="count">0</span></button></div></header>
 <section class="hero"><div><h1>عناية تليق<br>بجمالِك 🌸</h1><p>اختاري روتينك من منتجات العناية الكورية الأصلية، بحجم يناسب تجربتك.</p><a class="cta" href="#products">تسوقي الآن</a></div></section>
 <main class="container" id="products"><div class="sectionhead"><h2>منتجات ساكورا</h2><span>اختاري الحجم المناسب</span></div>
 <div class="filters" id="filters"><button class="filter active" data-cat="mini">Mini Sizes</button><button class="filter" data-cat="full">Full Size</button><button class="filter" data-cat="routines">Routines</button></div><div class="grid" id="grid"></div>
