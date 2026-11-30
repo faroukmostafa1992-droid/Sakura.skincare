@@ -44,7 +44,7 @@ from pg_constraint con
 where con.contype = 'f'
   and (con.conrelid::regclass::text ~* '(order|product|inventory|movement|expense|routine)'
        or con.confrelid::regclass::text ~* '(order|product|inventory|movement|expense|routine)')
-order by source_table::text, constraint_name;
+order by con.conrelid::regclass::text, con.conname;
 
 -- 6) Triggers on candidate tables (definition metadata only).
 select event_object_schema, event_object_table, trigger_name, action_timing,
