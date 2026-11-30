@@ -7,10 +7,10 @@ const files = ['index.html', 'admin.html', 'admin-access.html'];
 let failures = 0;
 for (const file of files) {
   const html = fs.readFileSync(file, 'utf8');
-  const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)];
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)];
   let checked = 0;
   for (const match of scripts) {
-    if (/\\bsrc\\s*=/.test(match[1]) || !match[2].trim()) continue;
+    if (/\bsrc\s*=/.test(match[1]) || !match[2].trim()) continue;
     const temp = path.join(os.tmpdir(), 'sakura-inline-' + process.pid + '-' + checked + '.js');
     fs.writeFileSync(temp, match[2], 'utf8');
     const result = spawnSync(process.execPath, ['--check', temp], { encoding: 'utf8' });
@@ -18,10 +18,11 @@ for (const file of files) {
     checked++;
     if (result.status !== 0) {
       failures++;
-      console.error('✗ ' + file + ' inline script #' + checked + '\\n' + (result.stderr || result.stdout));
+      console.error('✗ ' + file + ' inline script #' + checked + '\n' + (result.stderr || result.stdout));
     }
   }
-  console.log((checked ? '✓ ' : '⚠ ') + file + ': checked ' + checked + ' inline script(s)');
+  if (!checked) { failures++; console.error('✗ No inline scripts found in ' + file); }
+  else console.log('✓ ' + file + ': checked ' + checked + ' inline script(s)');
 }
 const storefront = fs.readFileSync('index.html', 'utf8');
 if (!storefront.includes('create-order')) { failures++; console.error('✗ checkout create-order endpoint missing'); }
