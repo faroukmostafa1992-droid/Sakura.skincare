@@ -16,6 +16,7 @@ jobs:
           node-version: '22'
       - run: node scripts/check-inline-js.mjs
       - run: node scripts/check-shipping-settings.mjs
+      - run: node scripts/check-delivered-reports.mjs
   sql-migration:
     runs-on: ubuntu-latest
     services:
