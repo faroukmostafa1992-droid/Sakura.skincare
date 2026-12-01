@@ -18,6 +18,7 @@ jobs:
       - run: node scripts/check-shipping-settings.mjs
       - run: node scripts/check-delivered-reports.mjs
       - run: node scripts/check-order-workflow-audit.mjs
+      - run: node scripts/check-atomic-stock-adjustment.mjs
       - run: npm install
       - run: npm run build
   sql-migration:
@@ -50,6 +51,11 @@ jobs:
           PG_CONTAINER="$(docker ps --filter 'ancestor=postgres:16' --format '{{.ID}}' | head -n1)"
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261201_sakura_routines_shipping_rls.sql
           docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261201_sakura_routines_shipping_rls.sql
+      - name: Apply atomic stock RPC migration twice
+        run: |
+          PG_CONTAINER="$(docker ps --filter 'ancestor=postgres:16' --format '{{.ID}}' | head -n1)"
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261201_sakura_stock_adjustment_atomic.sql
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/migrations/20261201_sakura_stock_adjustment_atomic.sql
       - name: Test admin routine save RPC
         run: |
           PG_CONTAINER="$(docker ps --filter 'ancestor=postgres:16' --format '{{.ID}}' | head -n1)"
@@ -69,6 +75,18 @@ jobs:
             echo 'Unexpected anon write success'; exit 1
           else
             echo 'Anon insert denied as expected'
+          fi
+      - name: Test atomic stock adjustment RPC and movement rollback
+        run: |
+          PG_CONTAINER="$(docker ps --filter 'ancestor=postgres:16' --format '{{.ID}}' | head -n1)"
+          docker exec -i "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < scripts/sakura-migration-test-stock-adjustment.sql
+      - name: Test public cannot execute stock adjustment RPC
+        run: |
+          PG_CONTAINER="$(docker ps --filter 'ancestor=postgres:16' --format '{{.ID}}' | head -n1)"
+          if docker exec "$PG_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 -c "SET ROLE anon; SELECT public.sakura_adjust_stock('11111111-1111-4111-8111-111111111111','add',1,'CI anon');"; then
+            echo 'Unexpected anon RPC success'; exit 1
+          else
+            echo 'Anon RPC execution denied as expected'
           fi
       - name: Test public read of visible routines
         run: |
