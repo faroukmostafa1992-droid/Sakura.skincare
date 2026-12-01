@@ -12,7 +12,8 @@ AS $$ SELECT '{"email":"farouk.mostafa1992@gmail.com"}'::jsonb $$;
 CREATE TABLE IF NOT EXISTS public.products (
   id uuid PRIMARY KEY,
   name text NOT NULL,
-  size_label text NOT NULL
+  size_label text NOT NULL,
+  stock numeric(12,2) NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS public.sakura_inventory_movements (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -36,7 +37,8 @@ CREATE TABLE IF NOT EXISTS public.sakura_expenses (
   notes text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
-INSERT INTO public.products(id,name,size_label) VALUES
-('11111111-1111-4111-8111-111111111111','Test Mini','10ml'),
-('22222222-2222-4222-8222-222222222222','Test Full','Full Size')
+INSERT INTO public.products(id,name,size_label,stock) VALUES
+('11111111-1111-4111-8111-111111111111','Test Mini','10ml',5),
+('22222222-2222-4222-8222-222222222222','Test Full','Full Size',10),
+('33333333-3333-4333-8333-333333333333','Legacy 5ml','5ml',4)
 ON CONFLICT (id) DO NOTHING;
