@@ -20,3 +20,9 @@ The Supabase connection/metadata access was unavailable during this iteration, s
 2. Confirm that no anon write policies exist on products, orders, expenses, routines, inventory, or storage.
 3. Implement/verify policies against the actual schema (do not blindly apply guessed migrations).
 4. Test OTP for the admin account, anonymous catalog read, anonymous direct-write denial, Edge Function checkout, and admin CRUD.
+
+## Atomic manual inventory adjustment
+- Admin stock add/remove/set now calls `public.sakura_adjust_stock` rather than issuing a product UPDATE followed by a separate movement INSERT.
+- The additive migration `supabase/migrations/20261201_sakura_stock_adjustment_atomic.sql` locks the product row, validates the admin email and supported variants (10ml / Full Size), updates stock and inserts movement history in the same transaction.
+- Execute permission is revoked from PUBLIC/anon and granted to authenticated; the RPC also enforces the allowlisted admin email. The RPC returns no-op metadata when a set operation leaves stock unchanged.
+- The migration is not applied to the live Supabase project until its actual schema/RLS audit and deployment approval are completed. Order-confirmation stock deductions are still not implemented by this RPC.
