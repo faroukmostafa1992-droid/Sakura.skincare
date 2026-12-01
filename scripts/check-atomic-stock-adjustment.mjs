@@ -21,6 +21,7 @@ const checks=[
  ['workflow applies atomic migration twice and runs stock RPC tests',workflow.includes('20261201_sakura_stock_adjustment_atomic.sql')&&workflow.includes('sakura-migration-test-stock-adjustment.sql')&&workflow.includes('sakura_adjust_stock')]
 ];
 for(const [name,ok] of checks)console.log((ok?'PASS':'FAIL')+' '+name);
+checks.push(['fixture authenticated role can verify stock after RPC',fixture.includes('grant select on public.products to authenticated;')]);
 const productStart=admin.indexOf("el('productform').onsubmit=");
 const productEnd=admin.indexOf('const DEFAULT_EASYBOX_RATES=',productStart);
 const productHandler=productStart>=0&&productEnd>productStart?admin.slice(productStart,productEnd):'';
