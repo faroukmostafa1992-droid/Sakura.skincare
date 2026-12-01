@@ -19,6 +19,7 @@ jobs:
       - run: node scripts/check-delivered-reports.mjs
       - run: node scripts/check-order-workflow-audit.mjs
       - run: node scripts/check-atomic-stock-adjustment.mjs
+      - run: node scripts/check-google-backend.mjs
       - run: npm install
       - run: npm run build
   sql-migration:
