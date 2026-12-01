@@ -7,6 +7,6 @@ if(new URLSearchParams(location.search).has('unauthorized')){m.textContent='هذ
 document.getElementById('login').onsubmit=async e=>{e.preventDefault();b.disabled=true;b.textContent='جاري إرسال الرابط…';m.style.display='none';
 const email=document.getElementById('email').value.trim().toLowerCase();
 if(email!==ADMIN_EMAIL){m.textContent='البريد غير مصرح به. استخدم بريد مدير Sakura المسجل.';m.style.display='block';b.disabled=false;b.textContent='إرسال رابط الدخول';return}
-const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:new URL('admin.html',location.href).href}});
-if(error){m.textContent='تعذر إرسال رابط الدخول: '+error.message;m.style.display='block';b.disabled=false;b.textContent='إرسال رابط الدخول';return}
+try{const {error}=await client.auth.signInWithOtp({email,options:{shouldCreateUser:false,emailRedirectTo:new URL('admin.html',location.href).href}});
+if(error){m.textContent='تعذر إرسال رابط الدخول: '+error.message+' (تحقق من إعدادات Auth وRedirect URLs في Supabase)';m.style.display='block';b.disabled=false;b.textContent='إرسال رابط الدخول';return}}catch(err){m.textContent='تعذر الاتصال بخدمة Supabase Auth. قد يكون السبب إعدادات الشبكة أو Auth أو عنوان المشروع. تفاصيل: '+(err?.message||String(err));m.style.display='block';b.disabled=false;b.textContent='إعادة المحاولة';return}
 m.style.color='#80607b';m.textContent='تم إرسال رابط الدخول إلى البريد. افتح الرسالة واضغط الرابط للعودة إلى لوحة الإدارة.';m.style.display='block';b.disabled=false;b.textContent='إرسال رابط الدخول مرة أخرى'};</script></body></html>
