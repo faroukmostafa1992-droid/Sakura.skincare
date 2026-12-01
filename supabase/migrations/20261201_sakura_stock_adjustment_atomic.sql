@@ -28,7 +28,7 @@ begin
   if p_product_id is null then
     raise exception 'Product ID is required';
   end if;
-  if p_action not in ('add','remove','set') then
+  if p_action is null or p_action not in ('add','remove','set') then
     raise exception 'Unsupported stock action';
   end if;
   if p_quantity is null or p_quantity::text in ('NaN','Infinity','-Infinity') or p_quantity < 0 then
@@ -47,7 +47,7 @@ begin
   if not found then
     raise exception 'Product not found';
   end if;
-  if v_size not in ('10ml','Full Size') then
+  if v_size is null or v_size not in ('10ml','Full Size') then
     raise exception 'Only 10ml and Full Size variants can be adjusted';
   end if;
 
