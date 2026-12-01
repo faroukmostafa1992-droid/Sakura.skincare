@@ -29,7 +29,7 @@ function doPost(e){
   const b=JSON.parse(e&&e.postData&&e.postData.contents||'{}'),a=String(b.action||'');
   if(a==='createOrder')return json(createOrder_(b));
   requireAdmin_(b.adminKey);
-  if(a==='saveProduct')return json(saveProduct_(b.product||{}));
+  if(a==='getAdminProducts')return json({ok:true,products:readRows_(SHEETS.PRODUCTS)});\n  if(a==='getAdminOrders')return json({ok:true,orders:readRows_(SHEETS.ORDERS),items:readRows_(SHEETS.ITEMS),history:readRows_(SHEETS.HISTORY)});\n  if(a==='getExpenses')return json({ok:true,expenses:readRows_(SHEETS.EXPENSES)});\n  if(a==='getDeliveredReport')return json(deliveredReport_());\n  if(a==='saveProduct')return json(saveProduct_(b.product||{}));
   if(a==='deleteProduct')return json(deleteProduct_(b.id));
   if(a==='adjustStock')return json(adjustStock_(b));
   if(a==='saveExpense')return json(saveExpense_(b.expense||{}));
@@ -61,8 +61,8 @@ function createOrder_(b){
 }
 function saveProduct_(p){
  const size=String(p.size_label||'10ml'),isMini=/mini/i.test(size);
- if(/5\\s*ml/i.test(size))throw new Error('5ml is prohibited; Mini size is 10ml only');
- if(isMini&&! /10\\s*ml/i.test(size))throw new Error('Mini must be 10ml');
+ if(/5\s*ml/i.test(size))throw new Error('5ml is prohibited; Mini size is 10ml only');
+ if(isMini&&! /10\s*ml/i.test(size))throw new Error('Mini must be 10ml');
  const rows=readRows_(SHEETS.PRODUCTS),id=p.id||Utilities.getUuid(),idx=rows.findIndex(x=>String(x.id)===String(id));
  const stock=idx<0?0:Number(rows[idx].stock||0);
  const row=[id,p.name||'',p.base_name||p.name||'',size,Number(p.price||0),stock,p.image_url||'',p.description||'',p.active!==false,p.store_visible!==false,Number(p.sort_order||0),new Date()];
@@ -120,7 +120,7 @@ function restoreOrderStock_(id){
  sheet_(SHEETS.MOVES).appendRow([Utilities.getUuid(),new Date(),p.id,p.name,p.size_label,'order_restore',q,before,next,'Order cancelled',id]);
  });
 }
-function saveExpense_(x){sheet_(SHEETS.EXPENSES).appendRow([Utilities.getUuid(),x.expense_date||new Date(),x.category||'',x.description||'',Number(x.amount||0),x.notes||'']);return {ok:true};}
+function deliveredReport_(){const orders=readRows_(SHEETS.ORDERS).filter(o=>String(o.status).toLowerCase()==='delivered'),items=readRows_(SHEETS.ITEMS);let productSales=0,qty=0;const byProduct={};orders.forEach(o=>items.filter(i=>String(i.order_id)===String(o.id)).forEach(i=>{const amount=Number(i.line_total||0);productSales+=amount;qty+=Number(i.quantity||0);const k=String(i.product_id);byProduct[k]||={name:i.name_snapshot,quantity:0,sales:0};byProduct[k].quantity+=Number(i.quantity||0);byProduct[k].sales+=amount;}));return {ok:true,deliveredOrders:orders.length,productSales,quantity:qty,byProduct};}\nfunction saveExpense_(x){sheet_(SHEETS.EXPENSES).appendRow([Utilities.getUuid(),x.expense_date||new Date(),x.category||'',x.description||'',Number(x.amount||0),x.notes||'']);return {ok:true};}
 function requireAdmin_(key){const expected=PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');if(!expected||!key||key!==expected)throw new Error('Admin authorization failed');}
 function readRows_(name){const sh=sheet_(name),values=sh.getDataRange().getValues();if(values.length<2)return [];const h=values.shift();return values.filter(r=>r.some(v=>v!==''&&v!==null)).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);return o;});}
 function sheet_(name){const id=PropertiesService.getScriptProperties().getProperty('SPREADSHEET_ID');if(!id)throw new Error('Run setupSakura() first');const ss=SpreadsheetApp.openById(id),sh=ss.getSheetByName(name);if(!sh)throw new Error('Missing sheet '+name);return sh;}
