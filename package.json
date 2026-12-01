@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "check:order-schema-audit": "node scripts/check-order-workflow-audit.mjs",
-    "check:atomic-stock": "node scripts/check-atomic-stock-adjustment.mjs"
+    "check:atomic-stock": "node scripts/check-atomic-stock-adjustment.mjs",
+    "check:google-backend": "node scripts/check-google-backend.mjs"
   },
   "devDependencies": {
     "vite": "^6.0.0"
