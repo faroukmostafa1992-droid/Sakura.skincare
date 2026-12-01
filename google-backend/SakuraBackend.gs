@@ -29,7 +29,10 @@ function doPost(e){
   const b=JSON.parse(e&&e.postData&&e.postData.contents||'{}'),a=String(b.action||'');
   if(a==='createOrder')return json(createOrder_(b));
   requireAdmin_(b.adminKey);
-  if(a==='getAdminProducts')return json({ok:true,products:readRows_(SHEETS.PRODUCTS)});\n  if(a==='getAdminOrders')return json({ok:true,orders:readRows_(SHEETS.ORDERS),items:readRows_(SHEETS.ITEMS),history:readRows_(SHEETS.HISTORY)});\n  if(a==='getExpenses')return json({ok:true,expenses:readRows_(SHEETS.EXPENSES)});\n  if(a==='getDeliveredReport')return json(deliveredReport_());\n  if(a==='saveProduct')return json(saveProduct_(b.product||{}));
+  if(a==='getAdminProducts')return json({ok:true,products:readRows_(SHEETS.PRODUCTS)});
+  if(a==='getAdminOrders')return json({ok:true,orders:readRows_(SHEETS.ORDERS),items:readRows_(SHEETS.ITEMS),history:readRows_(SHEETS.HISTORY)});
+  if(a==='getExpenses')return json({ok:true,expenses:readRows_(SHEETS.EXPENSES)});
+  if(a==='getDeliveredReport')return json(deliveredReport_());\n  if(a==='saveProduct')return json(saveProduct_(b.product||{}));
   if(a==='deleteProduct')return json(deleteProduct_(b.id));
   if(a==='adjustStock')return json(adjustStock_(b));
   if(a==='saveExpense')return json(saveExpense_(b.expense||{}));
