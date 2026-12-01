@@ -5,7 +5,7 @@
  * Deploy as Web App: Execute as Me, access Anyone.
  * WARNING: Anyone can call public read and order endpoints. Admin writes require ADMIN_KEY.
  */
-const SHEETS = { PRODUCTS:'Products', ORDERS:'Orders', ITEMS:'OrderItems', MOVES:'InventoryMovements', EXPENSES:'Expenses' };
+const SHEETS = { PRODUCTS:'Products', ORDERS:'Orders', ITEMS:'OrderItems', MOVES:'InventoryMovements', EXPENSES:'Expenses', HISTORY:'OrderStatusHistory' };
 function setupSakura(){
  const ss=SpreadsheetApp.getActiveSpreadsheet();
  const schemas={
@@ -33,7 +33,7 @@ function doPost(e){
   if(action==='saveProduct')return json(saveProduct_(body.product||{}));
   if(action==='deleteProduct')return json(deleteProduct_(body.id));
   if(action==='adjustStock')return json(adjustStock_(body));
-  if(action==='saveExpense')return json(saveExpense_(body.expense||{}));
+  if(action==='saveExpense')return json(saveExpense_(body.expense||{}));\n  if(action==='updateOrderStatus')return json(updateOrderStatus_(body));
   return json({ok:false,error:'Unknown action'});
  }catch(err){return json({ok:false,error:String(err.message||err)});}
 }
@@ -54,7 +54,7 @@ function saveProduct_(p){
  return {ok:true,id};
 }
 function deleteProduct_(id){const sh=sheet_(SHEETS.PRODUCTS),rows=readRows_(SHEETS.PRODUCTS),idx=rows.findIndex(x=>String(x.id)===String(id));if(idx<0)throw new Error('Product not found');sh.deleteRow(idx+2);return {ok:true};}
-function adjustStock_(b){const id=String(b.id),rows=readRows_(SHEETS.PRODUCTS),idx=rows.findIndex(x=>String(x.id)===id);if(idx<0)throw new Error('Product not found');const p=rows[idx],before=Number(p.stock||0),q=Number(b.quantity),next=b.mode==='set'?q:b.mode==='remove'?before-q:before+q;if(q<0||next<0)throw new Error('Invalid quantity');const sh=sheet_(SHEETS.PRODUCTS);sh.getRange(idx+2,6).setValue(next);sheet_(SHEETS.MOVES).appendRow([Utilities.getUuid(),new Date(),id,p.name,p.size_label,b.mode||'adjust',Math.abs(next-before),before,next,b.reason||'',b.order_id||'']);return {ok:true,stock:next};}
+function adjustStock_(b){const lock=LockService.getScriptLock();lock.waitLock(15000);try{const id=String(b.id),rows=readRows_(SHEETS.PRODUCTS),idx=rows.findIndex(x=>String(x.id)===id);if(idx<0)throw new Error('Product not found');const p=rows[idx],before=Number(p.stock||0),q=Number(b.quantity),next=b.mode==='set'?q:b.mode==='remove'?before-q:before+q;if(q<0||next<0)throw new Error('Invalid quantity');const sh=sheet_(SHEETS.PRODUCTS);sh.getRange(idx+2,6).setValue(next);sheet_(SHEETS.MOVES).appendRow([Utilities.getUuid(),new Date(),id,p.name,p.size_label,b.mode||'adjust',Math.abs(next-before),before,next,b.reason||'',b.order_id||'']);return {ok:true,stock:next};}
 function saveExpense_(x){sheet_(SHEETS.EXPENSES).appendRow([Utilities.getUuid(),x.expense_date||new Date(),x.category||'',x.description||'',Number(x.amount||0),x.notes||'']);return {ok:true};}
 function requireAdmin_(key){const expected=PropertiesService.getScriptProperties().getProperty('ADMIN_KEY');if(!expected||!key||key!==expected)throw new Error('Admin authorization failed');}
 function readRows_(name){const sh=sheet_(name),values=sh.getDataRange().getValues();if(values.length<2)return [];const h=values.shift();return values.filter(r=>r.some(v=>v!==''&&v!==null)).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i]);return o;});}
