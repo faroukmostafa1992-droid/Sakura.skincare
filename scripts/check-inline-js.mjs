@@ -29,6 +29,7 @@ if (!storefront.includes('create-order')) { failures++; console.error('✗ check
 if (!storefront.includes('sakura_routines')) { failures++; console.error('✗ routine data connection missing'); }
 if (!storefront.includes('product_id:x.product_id||x.key')) { failures++; console.error('✗ checkout product id mapping missing'); }
 const admin = fs.readFileSync('admin.html', 'utf8');
+if (!admin.includes('id="orderSearch"') || !admin.includes('oninput="renderOrders()"') || !admin.includes('toLocaleLowerCase().includes(query)')) { failures++; console.error('✗ Order search UI/filter missing'); }
 if (!admin.includes('save_sakura_routine')) { failures++; console.error('✗ routine save RPC missing'); }
 if (!admin.includes('loadRoutinesAdmin') || !admin.includes('routineForm')) { failures++; console.error('✗ routine CRUD controls missing'); }
 if (!admin.includes('10ml') || !admin.includes('Full Size')) { failures++; console.error('✗ mini/full size options missing'); }
