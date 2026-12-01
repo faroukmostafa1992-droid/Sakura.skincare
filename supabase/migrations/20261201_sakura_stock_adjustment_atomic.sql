@@ -58,7 +58,7 @@ begin
   end;
   if v_after < 0 then
     raise exception 'Insufficient stock';
-  end;
+  end if;
 
   v_movement_qty := abs(v_after - v_before);
   if v_movement_qty = 0 then
