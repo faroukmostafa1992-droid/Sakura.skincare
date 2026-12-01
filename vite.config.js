@@ -7,7 +7,8 @@ export default defineConfig({
       input: {
         storefront: resolve(process.cwd(), 'index.html'),
         admin: resolve(process.cwd(), 'admin.html'),
-        adminAccess: resolve(process.cwd(), 'admin-access.html')
+        adminAccess: resolve(process.cwd(), 'admin-access.html'),
+        adminDashboardPreview: resolve(process.cwd(), 'admin-dashboard-preview.html')
       }
     }
   }
